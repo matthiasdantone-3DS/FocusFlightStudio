@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FocusFlight · Timer di studio</title>
+  <meta name="description" content="FocusFlight: trasforma il tuo studio in un volo. Scegli rotta e durata, decolla, studia e atterra. Il registro dei voli resta sul tuo dispositivo.">
+  <meta name="theme-color" content="#071226">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d2142'/%3E%3Cpath d='M56 32c0-1.7-1.7-2.3-3.4-2.3H39l-9.2-8.8c-.7-.6-2.4-.4-2.4.8l3.2 8H17l-2.8-3c-.5-.4-1.3-.2-1.3.5l1.4 4.8-1.4 4.8c0 .7.8.9 1.3.5l2.8-3h13.6l-3.2 8c0 1.2 1.7 1.4 2.4.8l9.2-8.8h13.6c1.7 0 3.4-.6 3.4-2.3z' fill='%234cc3ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true" focusable="false">
+          <rect width="64" height="64" rx="14" fill="rgba(76,195,255,.14)"/>
+          <path d="M56 32c0-1.7-1.7-2.3-3.4-2.3H39l-9.2-8.8c-.7-.6-2.4-.4-2.4.8l3.2 8H17l-2.8-3c-.5-.4-1.3-.2-1.3.5l1.4 4.8-1.4 4.8c0 .7.8.9 1.3.5l2.8-3h13.6l-3.2 8c0 1.2 1.7 1.4 2.4.8l9.2-8.8h13.6c1.7 0 3.4-.6 3.4-2.3z" fill="#4cc3ff"/>
+        </svg>
+      </span>
+      <div>
+        <h1>FocusFlight</h1>
+        <p>Timer di studio: scegli la rotta, decolla e studia fino all'atterraggio.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <section class="card planner" aria-labelledby="planner-title">
+      <h2 id="planner-title"><span class="step">1</span> Pianifica il volo</h2>
+
+      <div class="route-row">
+        <label class="field" for="from">
+          <span class="label">Partenza</span>
+          <select id="from" name="from"></select>
+        </label>
+        <button id="swap" class="swap" type="button" aria-label="Inverti la rotta" title="Inverti la rotta">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8h15"/><path d="M15 4l4 4-4 4"/>
+            <path d="M20 16H5"/><path d="M9 12l-4 4 4 4"/>
+          </svg>
+        </button>
+        <label class="field" for="to">
+          <span class="label">Arrivo</span>
+          <select id="to" name="to"></select>
+        </label>
+      </div>
+
+      <div class="field duration-field">
+        <span class="label" id="duration-label">Durata del volo</span>
+        <div class="chips" id="duration-chips" role="group" aria-labelledby="duration-label">
+          <button type="button" class="chip" data-min="15" aria-pressed="false">15 min</button>
+          <button type="button" class="chip" data-min="25" aria-pressed="false">25 min</button>
+          <button type="button" class="chip" data-min="45" aria-pressed="false">45 min</button>
+          <button type="button" class="chip" data-min="60" aria-pressed="false">60 min</button>
+        </div>
+        <div class="custom-duration">
+          <label class="sr-only" for="duration">Durata personalizzata in minuti</label>
+          <input type="number" id="duration" name="duration" min="5" max="180" step="1" value="25" inputmode="numeric" autocomplete="off">
+          <span class="unit">minuti</span>
+          <small class="range-hint">da 5 a 180</small>
+        </div>
+      </div>
+
+      <p class="route-hint" id="route-hint" aria-live="polite"></p>
+    </section>
+
+    <section class="card flight" aria-labelledby="flight-title">
+      <div class="section-head">
+        <h2 id="flight-title"><span class="step">2</span> Volo in corso</h2>
+        <span class="status" id="status" data-status="idle">In attesa</span>
+      </div>
+
+      <div class="map">
+        <svg id="flight-map" viewBox="0 0 640 260" role="img" aria-label="Mappa del volo: la rotta e l'aereo che avanza">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#12305e"/>
+              <stop offset="1" stop-color="#091a38"/>
+            </linearGradient>
+            <linearGradient id="routeGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#4cc3ff"/>
+              <stop offset="1" stop-color="#a5f3fc"/>
+            </linearGradient>
+            <filter id="planeGlow" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="3.5" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
+          <rect x="0" y="0" width="640" height="260" rx="20" fill="url(#skyGrad)"/>
+
+          <g stroke="rgba(255,255,255,.06)" stroke-width="1">
+            <path d="M0 52 H640 M0 104 H640 M0 156 H640 M0 208 H640"/>
+            <path d="M80 0 V260 M160 0 V260 M240 0 V260 M320 0 V260 M400 0 V260 M480 0 V260 M560 0 V260"/>
+          </g>
+
+          <g fill="rgba(124,196,255,.10)">
+            <path d="M52 78 C96 46 168 52 206 80 C238 104 204 132 158 126 C112 120 66 110 52 78 Z"/>
+            <path d="M388 62 C440 34 520 48 566 82 C594 104 562 122 520 112 C470 100 408 98 388 62 Z"/>
+            <path d="M232 150 C274 128 336 138 362 164 C384 186 338 200 296 188 C258 178 218 172 232 150 Z"/>
+            <path d="M498 162 C526 146 584 152 606 174 C620 190 590 200 560 192 C530 186 486 180 498 162 Z"/>
+          </g>
+
+          <path id="route-base" d="M 86 185 Q 320 18 554 185" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="2.5" stroke-dasharray="2 10" stroke-linecap="round"/>
+          <path id="route-progress" d="M 86 185 Q 320 18 554 185" fill="none" stroke="url(#routeGrad)" stroke-width="4" stroke-linecap="round"/>
+
+          <circle cx="86" cy="185" r="7" fill="#4cc3ff" stroke="#eaf6ff" stroke-width="2"/>
+          <circle cx="554" cy="185" r="7" fill="#ffc857" stroke="#fff7e0" stroke-width="2"/>
+
+          <g id="plane">
+            <g transform="translate(-16 -12)" filter="url(#planeGlow)">
+              <path d="M32 12 C32 10.5 30.5 10 29 10 L20 10 L11 2.5 C10.4 2 9 2.2 9 3.2 L12 10 L5 10 L2.5 7.5 C2.1 7.2 1.4 7.4 1.4 8 L2.6 12 L1.4 16 C1.4 16.6 2.1 16.8 2.5 16.5 L5 14 L12 14 L9 20.8 C9 21.8 10.4 22 11 21.5 L20 14 L29 14 C30.5 14 32 13.5 32 12 Z" fill="#ffffff"/>
+            </g>
+          </g>
+
+          <text class="map-city" id="map-from-label" x="86" y="222" text-anchor="middle">TRT · Trento</text>
+          <text class="map-city" id="map-to-label" x="554" y="222" text-anchor="middle">BER · Berlino</text>
+        </svg>
+
+        <span class="map-badge" id="map-badge">Pronto al decollo</span>
+      </div>
+
+      <div class="readouts">
+        <div class="readout readout-main">
+          <span>Tempo mancante</span>
+          <strong id="time-left">25:00</strong>
+        </div>
+        <div class="readout">
+          <span>Distanza percorsa</span>
+          <strong id="dist-done">0 km</strong>
+        </div>
+        <div class="readout">
+          <span>Distanza mancante</span>
+          <strong id="dist-left">735 km</strong>
+        </div>
+      </div>
+
+      <div class="linear" aria-hidden="true">
+        <div class="linear-fill" id="linear-fill"></div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-takeoff" class="btn primary" type="button">Decollo</button>
+        <button id="btn-pause" class="btn secondary hidden" type="button">Pausa</button>
+        <button id="btn-resume" class="btn primary hidden" type="button">Riprendi</button>
+        <button id="btn-cancel" class="btn ghost hidden" type="button">Annulla volo</button>
+      </div>
+
+      <p class="flight-note" id="flight-note" aria-live="polite">Scegli rotta e durata, poi premi Decollo.</p>
+    </section>
+
+    <section class="card log" aria-labelledby="log-title">
+      <div class="section-head">
+        <h2 id="log-title"><span class="step">3</span> Registro dei voli</h2>
+        <button id="btn-clear-log" class="btn ghost small" type="button">Svuota registro</button>
+      </div>
+
+      <div class="log-stats">
+        <div class="log-stat">
+          <span>Voli completati</span>
+          <strong id="stat-flights">0</strong>
+        </div>
+        <div class="log-stat">
+          <span>Tempo di studio</span>
+          <strong id="stat-minutes">0 min</strong>
+        </div>
+        <div class="log-stat">
+          <span>Chilometri volati</span>
+          <strong id="stat-km">0</strong>
+        </div>
+      </div>
+
+      <ul class="log-list" id="log-list"></ul>
+      <p class="log-empty" id="log-empty">Nessun volo ancora. Decolla per aggiungere il primo volo al registro.</p>
+      <p class="log-foot">Il registro resta salvato solo su questo dispositivo.</p>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>FocusFlight · Studia come se stessi volando · Fatto per gli studenti del Buonarroti di Trento</p>
+  </footer>
+
+  <div class="modal-backdrop hidden" id="landing-modal" role="dialog" aria-modal="true" aria-labelledby="landing-title">
+    <div class="modal">
+      <div class="modal-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="30" fill="rgba(76,195,255,.14)" stroke="rgba(76,195,255,.4)" stroke-width="2"/>
+          <g transform="translate(32 32) rotate(-25) scale(0.9) translate(-16 -12)">
+            <path d="M32 12 C32 10.5 30.5 10 29 10 L20 10 L11 2.5 C10.4 2 9 2.2 9 3.2 L12 10 L5 10 L2.5 7.5 C2.1 7.2 1.4 7.4 1.4 8 L2.6 12 L1.4 16 C1.4 16.6 2.1 16.8 2.5 16.5 L5 14 L12 14 L9 20.8 C9 21.8 10.4 22 11 21.5 L20 14 L29 14 C30.5 14 32 13.5 32 12 Z" fill="#4cc3ff"/>
+          </g>
+        </svg>
+      </div>
+      <p class="modal-kicker">Atterrato!</p>
+      <h2 id="landing-title">Ben tornato a terra</h2>
+      <p class="modal-route" id="landing-route">Trento → Berlino</p>
+      <div class="modal-stats">
+        <div>
+          <span>Studio</span>
+          <strong id="landing-minutes">25 min</strong>
+        </div>
+        <div>
+          <span>Distanza</span>
+          <strong id="landing-km">735 km</strong>
+        </div>
+      </div>
+      <p class="modal-saved" id="landing-saved">Volo salvato nel registro.</p>
+      <button class="btn primary block" id="btn-new-flight" type="button">Nuovo volo</button>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
